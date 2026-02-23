@@ -1,4 +1,4 @@
-import type { VikunjaProject, VikunjaTask, VikunjaLabel, VikunjaView } from './types.js';
+import type { VikunjaProject, VikunjaTask, VikunjaLabel, VikunjaView, VikunjaBucket, VikunjaTaskBucket, VikunjaComment, VikunjaTaskRelation } from './types.js';
 
 export class VikunjaClient {
   private baseUrl: string;
@@ -64,6 +64,39 @@ export class VikunjaClient {
     return this.request<VikunjaView[]>('GET', `/projects/${projectId}/views`);
   }
 
+  async createView(projectId: number, data: { title: string; view_kind: string; filter?: string; bucket_configuration_mode?: string; default_bucket_id?: number; done_bucket_id?: number }): Promise<VikunjaView> {
+    return this.request<VikunjaView>('PUT', `/projects/${projectId}/views`, data);
+  }
+
+  async updateView(projectId: number, viewId: number, data: Partial<{ title: string; filter: string; position: number; bucket_configuration_mode: string; default_bucket_id: number; done_bucket_id: number }>): Promise<VikunjaView> {
+    return this.request<VikunjaView>('POST', `/projects/${projectId}/views/${viewId}`, data);
+  }
+
+  async deleteView(projectId: number, viewId: number): Promise<void> {
+    await this.request<{ message: string }>('DELETE', `/projects/${projectId}/views/${viewId}`);
+  }
+
+  // Buckets
+  async listBuckets(projectId: number, viewId: number): Promise<VikunjaBucket[]> {
+    return this.request<VikunjaBucket[]>('GET', `/projects/${projectId}/views/${viewId}/buckets`);
+  }
+
+  async createBucket(projectId: number, viewId: number, data: { title: string; limit?: number }): Promise<VikunjaBucket> {
+    return this.request<VikunjaBucket>('PUT', `/projects/${projectId}/views/${viewId}/buckets`, data);
+  }
+
+  async updateBucket(projectId: number, viewId: number, bucketId: number, data: Partial<{ title: string; limit: number; position: number }>): Promise<VikunjaBucket> {
+    return this.request<VikunjaBucket>('POST', `/projects/${projectId}/views/${viewId}/buckets/${bucketId}`, data);
+  }
+
+  async deleteBucket(projectId: number, viewId: number, bucketId: number): Promise<void> {
+    await this.request<{ message: string }>('DELETE', `/projects/${projectId}/views/${viewId}/buckets/${bucketId}`);
+  }
+
+  async moveTaskToBucket(projectId: number, viewId: number, bucketId: number, taskId: number): Promise<VikunjaTaskBucket> {
+    return this.request<VikunjaTaskBucket>('POST', `/projects/${projectId}/views/${viewId}/buckets/${bucketId}/tasks`, { task_id: taskId });
+  }
+
   // Tasks
   async listTasks(params?: { page?: number; per_page?: number; s?: string; sort_by?: string; order_by?: string; filter?: string }): Promise<VikunjaTask[]> {
     const query = new URLSearchParams();
@@ -117,5 +150,31 @@ export class VikunjaClient {
 
   async removeLabelFromTask(taskId: number, labelId: number): Promise<void> {
     await this.request<{ message: string }>('DELETE', `/tasks/${taskId}/labels/${labelId}`);
+  }
+
+  // Comments
+  async listComments(taskId: number): Promise<VikunjaComment[]> {
+    return this.request<VikunjaComment[]>('GET', `/tasks/${taskId}/comments`);
+  }
+
+  async createComment(taskId: number, comment: string): Promise<VikunjaComment> {
+    return this.request<VikunjaComment>('PUT', `/tasks/${taskId}/comments`, { comment });
+  }
+
+  async updateComment(taskId: number, commentId: number, comment: string): Promise<VikunjaComment> {
+    return this.request<VikunjaComment>('POST', `/tasks/${taskId}/comments/${commentId}`, { comment });
+  }
+
+  async deleteComment(taskId: number, commentId: number): Promise<void> {
+    await this.request<{ message: string }>('DELETE', `/tasks/${taskId}/comments/${commentId}`);
+  }
+
+  // Relations
+  async createRelation(taskId: number, otherTaskId: number, relationKind: string): Promise<VikunjaTaskRelation> {
+    return this.request<VikunjaTaskRelation>('PUT', `/tasks/${taskId}/relations`, { other_task_id: otherTaskId, relation_kind: relationKind });
+  }
+
+  async deleteRelation(taskId: number, relationKind: string, otherTaskId: number): Promise<void> {
+    await this.request<{ message: string }>('DELETE', `/tasks/${taskId}/relations/${relationKind}/${otherTaskId}`);
   }
 }
