@@ -66,6 +66,60 @@ export interface VikunjaView {
   id: number;
   title: string;
   project_id: number;
-  view_kind: number;
+  view_kind: string;
   position: number;
+  filter?: string;
+  bucket_configuration_mode?: string;
+  default_bucket_id?: number;
+  done_bucket_id?: number;
+  created?: string;
+  updated?: string;
+}
+
+export interface VikunjaTaskBucket {
+  task_id: number;
+  bucket_id: number;
+  project_view_id: number;
+  task_done?: boolean;
+}
+
+export interface VikunjaComment {
+  id: number;
+  comment: string;
+  author: VikunjaUser;
+  created: string;
+  updated: string;
+}
+
+export interface VikunjaTaskRelation {
+  task_id: number;
+  other_task_id: number;
+  relation_kind: string;
+  created_by?: VikunjaUser;
+  created?: string;
+}
+
+export interface VikunjaBucket {
+  id: number;
+  title: string;
+  position: number;
+  limit: number;
+  count: number;
+  created: string;
+  updated: string;
+  created_by: VikunjaUser;
+}
+
+export interface VikunjaTaskAttachment {
+  id: number;
+  task_id: number;
+  file: {
+    id: number;
+    name: string;
+    mime: string;
+    size: number;
+    created: string;
+  };
+  created_by: VikunjaUser;
+  created: string;
 }
