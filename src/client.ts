@@ -1,4 +1,11 @@
-import type { VikunjaProject, VikunjaTask, VikunjaLabel, VikunjaView } from './types.js';
+import type { 
+    VikunjaProject,
+    VikunjaTask,
+    VikunjaLabel,
+    VikunjaView,
+    VikunjaUserWithPermission,
+    VikunjaProjectUserResult,
+} from './types.js';
 
 export class VikunjaClient {
   private baseUrl: string;
@@ -90,12 +97,40 @@ export class VikunjaClient {
     return this.request<VikunjaTask>('GET', `/tasks/${id}`);
   }
 
-  async createTask(projectId: number, data: { title: string; description?: string; done?: boolean; priority?: number; due_date?: string; hex_color?: string }): Promise<VikunjaTask> {
+  async createTask(projectId: number, data: {
+    title: string;
+    description?: string;
+    done?: boolean;
+    priority?: number;
+    due_date?: string;
+    hex_color?: string;
+    assignees?: Array<{ id: number }>;
+  }): Promise<VikunjaTask> {
     return this.request<VikunjaTask>('PUT', `/projects/${projectId}/tasks`, data);
   }
 
-  async updateTask(id: number, data: Partial<{ title: string; description: string; done: boolean; priority: number; due_date: string; hex_color: string }>): Promise<VikunjaTask> {
-    return this.request<VikunjaTask>('POST', `/tasks/${id}`, data);
+  async updateTask(id: number, data: Partial<{
+    title: string;
+    description: string;
+    done: boolean;
+    priority: number;
+    due_date: string;
+    hex_color: string;
+  }>): Promise<VikunjaTask> {
+    const existing = await this.getTask(id);
+
+    const updatedTask = {
+      ...existing,
+      ...data,
+    };
+
+    return this.request('POST', `/tasks/${id}`, updatedTask);
+  }
+
+  async setTaskAssignees(taskId: number, assigneeIds: number[]): Promise<unknown> {
+    return this.request('POST', `/tasks/${taskId}/assignees/bulk`, {
+      assignees: assigneeIds.map(id => ({ id })),
+    });
   }
 
   async deleteTask(id: number): Promise<void> {
@@ -117,5 +152,31 @@ export class VikunjaClient {
 
   async removeLabelFromTask(taskId: number, labelId: number): Promise<void> {
     await this.request<{ message: string }>('DELETE', `/tasks/${taskId}/labels/${labelId}`);
+  }
+
+  async listProjectUsers(projectId: number): Promise<VikunjaUserWithPermission[]> {
+    return this.request('GET', `/projects/${projectId}/users`);
+  }
+
+  async listProjectUsersWithOwner(projectId: number): Promise<VikunjaProjectUserResult[]> {
+    const [project, sharedUsers] = await Promise.all([
+      this.getProject(projectId),
+      this.listProjectUsers(projectId),
+    ]);
+
+    const users: VikunjaProjectUserResult[] = sharedUsers.map((user) => ({
+      ...user,
+      is_owner: project.owner?.id === user.id,
+    }));
+
+    if (project.owner && !users.some((user) => user.id === project.owner!.id)) {
+      users.unshift({
+        ...project.owner,
+        permission: 2,
+        is_owner: true,
+      });
+    }
+
+    return users;
   }
 }
